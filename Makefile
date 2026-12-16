@@ -17,7 +17,7 @@ run: ## Run API locally on :8000 with reload
 	$(BIN)/uvicorn app.main:app --reload --port 8000
 
 test: ## Run tests with coverage
-	$(BIN)/pytest --cov=app --cov-report=term-missing
+	$(BIN)/pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 lint: ## Lint with ruff
 	$(BIN)/ruff check .
