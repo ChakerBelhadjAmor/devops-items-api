@@ -1,0 +1,7 @@
+services:
+  api:
+    build: .
+    image: YOUR_DOCKERHUB_USER/devops-api:dev
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
