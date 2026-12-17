@@ -36,7 +36,7 @@ make venv     # create .venv and install dev dependencies
 make run      # API on http://localhost:8000
 make lint     # ruff
 make test     # pytest with coverage (fails below 80%)
-make lines    # checks app/main.py stays under 150 lines
+make lines    # checks all backend code in app/ stays under 150 lines
 ```
 
 ## Run with Docker
@@ -89,6 +89,15 @@ docker compose logs --no-log-prefix api | grep '"message": "request"' | tail -1
 ```
 
 `/health` and `/metrics` are left out of request logs and traces.
+
+Notes:
+
+- Tracing uses FastAPI's built-in `telemetry=` option (see `app/main.py`), so it
+  depends on the pinned `fastapi` version. Check it after bumping FastAPI.
+- If the API starts before Jaeger is ready, it logs a few OTLP export warnings.
+  They are harmless and stop once Jaeger is up.
+- Prometheus latency buckets start at 5 ms (the library default starts at
+  100 ms), which keeps the p95 panel meaningful for fast requests.
 
 ## API examples
 
