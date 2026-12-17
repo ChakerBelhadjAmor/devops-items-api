@@ -1,5 +1,6 @@
 """Items API: small FastAPI service (kept under 150 lines)."""
 import itertools
+import logging
 
 from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import Counter, Gauge
@@ -9,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.logs import configure_logging, log_requests
 
 configure_logging()
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Items API", version="0.1.0")
 app.middleware("http")(log_requests)
@@ -51,6 +53,7 @@ def create_item(payload: ItemIn) -> Item:
     _items[item.id] = item
     ITEMS_CREATED.inc()
     ITEMS_STORED.set(len(_items))
+    logger.info("item created", extra={"item_id": item.id})
     return item
 
 
@@ -66,4 +69,5 @@ def delete_item(item_id: int) -> Response:
     if _items.pop(item_id, None) is None:
         raise HTTPException(status_code=404, detail="Item not found")
     ITEMS_STORED.set(len(_items))
+    logger.info("item deleted", extra={"item_id": item_id})
     return Response(status_code=204)
