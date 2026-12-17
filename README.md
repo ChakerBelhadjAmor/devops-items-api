@@ -13,7 +13,8 @@ Kubernetes, observability and security scanning.
 | Quality | ruff, pytest, pytest-cov |
 | Container | Docker (multi-stage, non-root), Docker Compose |
 | Metrics | prometheus-fastapi-instrumentator, Prometheus, Grafana |
-| Tracing | Jaeger (wired into the API in a later phase) |
+| Logs | JSON lines on stdout, linked to traces by `trace_id` |
+| Tracing | OpenTelemetry (built into FastAPI), Jaeger |
 
 ## Endpoints
 
@@ -60,7 +61,34 @@ make down
 | API | <http://localhost:8000> | `/docs`, `/metrics` |
 | Prometheus | <http://localhost:9090> | scrapes `api:8000/metrics` every 15 s |
 | Grafana | <http://localhost:3000> | `admin` / `admin` (local demo only), dashboard "Items API" |
-| Jaeger | <http://localhost:16686> | OTLP on 4317/4318 |
+| Jaeger | <http://localhost:16686> | service `items-api`, OTLP on 4317/4318 |
+
+## Observability
+
+**Logs** are JSON, one object per line, with one line per request plus item
+creation and deletion. Set `LOG_LEVEL` to change verbosity (default `INFO`).
+
+```json
+{"timestamp": "2026-12-17T18:00:00+00:00", "level": "INFO", "logger": "app.logs", "message": "request", "trace_id": "...", "span_id": "...", "method": "GET", "path": "/items", "status": 200, "duration_ms": 1.84}
+```
+
+**Traces** are exported over OTLP/HTTP when these variables are set. Compose sets
+them; without them the API runs normally and log lines have no `trace_id`.
+
+| Variable | Value in Compose |
+|---|---|
+| `FASTAPI_OTEL_AUTO_CONFIGURE` | `true` |
+| `OTEL_SERVICE_NAME` | `items-api` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://jaeger:4318` |
+
+To go from a log line to its trace, paste the `trace_id` into the Jaeger search
+box, or query the Jaeger datasource in Grafana (Explore):
+
+```bash
+docker compose logs --no-log-prefix api | grep '"message": "request"' | tail -1
+```
+
+`/health` and `/metrics` are left out of request logs and traces.
 
 ## API examples
 
@@ -75,5 +103,5 @@ Data is held in memory, so it resets whenever the container restarts.
 
 ## Roadmap
 
-CI pipeline, Kubernetes manifests, logs and tracing, SAST/DAST and the CD
+CI pipeline, Kubernetes manifests, SAST/DAST and the CD
 workflow follow in later phases (see the issue board).
