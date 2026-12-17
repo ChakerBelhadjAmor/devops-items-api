@@ -29,6 +29,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Lint with ruff
         run: ruff check .
+      - name: Check backend size (under 150 lines)
+        run: make lines
       - name: Test with coverage
         run: pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=80
       - name: Upload coverage report
