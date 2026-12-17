@@ -67,3 +67,8 @@ def test_metrics_exposed():
     assert "items_created_total" in body
     assert "http_requests_total" in body
     assert "http_requests_inprogress" in body
+
+
+def test_latency_buckets_resolve_fast_requests():
+    client.get("/items")
+    assert 'handler="/items",le="0.005"' in client.get("/metrics").text
