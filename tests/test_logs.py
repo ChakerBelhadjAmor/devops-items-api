@@ -31,6 +31,13 @@ def test_formatter_keeps_extra_fields():
     assert render(item_id=7)["item_id"] == 7
 
 
+def test_extras_cannot_overwrite_core_fields():
+    entry = render(msg="real", level="spoofed", logger="spoofed", timestamp="spoofed")
+    assert entry["message"] == "real"
+    assert (entry["level"], entry["logger"]) == ("INFO", "test")
+    assert entry["timestamp"] != "spoofed"
+
+
 def test_formatter_keeps_exception_on_one_line():
     try:
         raise ValueError("boom")

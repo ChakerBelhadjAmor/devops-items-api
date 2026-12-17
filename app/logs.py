@@ -32,7 +32,9 @@ class JsonFormatter(logging.Formatter):
         if span.is_valid:
             entry["trace_id"] = trace.format_trace_id(span.trace_id)
             entry["span_id"] = trace.format_span_id(span.span_id)
-        entry.update({k: v for k, v in vars(record).items() if k not in _STANDARD_ATTRS})
+        for key, value in vars(record).items():
+            if key not in _STANDARD_ATTRS:
+                entry.setdefault(key, value)  # core fields and trace ids win
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
         return json.dumps(entry, default=str)
