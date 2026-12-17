@@ -2,6 +2,10 @@ services:
   api:
     build: .
     image: YOUR_DOCKERHUB_USER/devops-api:dev
+    environment:
+      FASTAPI_OTEL_AUTO_CONFIGURE: "true"
+      OTEL_SERVICE_NAME: items-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
       - "8000:8000"
     restart: unless-stopped
