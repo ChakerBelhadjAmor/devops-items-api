@@ -66,3 +66,4 @@ def test_metrics_exposed():
     body = client.get("/metrics").text
     assert "items_created_total" in body
     assert "http_requests_total" in body
+    assert "http_requests_inprogress" in body

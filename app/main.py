@@ -29,9 +29,9 @@ ITEMS_CREATED = Counter("items_created_total", "Items created since start")
 ITEMS_STORED = Gauge("items_stored", "Items currently stored")
 
 # Exposes request count, latency histogram and in-flight gauge on /metrics.
-Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(
-    app, include_in_schema=False
-)
+Instrumentator(
+    excluded_handlers=["/metrics"], should_instrument_requests_inprogress=True
+).instrument(app).expose(app, include_in_schema=False)
 
 
 class ItemIn(BaseModel):
