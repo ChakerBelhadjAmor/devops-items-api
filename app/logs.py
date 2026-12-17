@@ -4,18 +4,13 @@ import logging
 import os
 import sys
 import time
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
-from fastapi import Request, Response
 from opentelemetry import trace
 
-# Attributes every record has. Anything else was passed through `extra=`.
-# uvicorn adds `color_message`, a duplicate of the message with ANSI codes.
+# Anything not in here was passed through `extra=` (uvicorn adds `color_message`).
 _STANDARD_ATTRS = {*vars(logging.makeLogRecord({})), "message", "asctime", "color_message"}
-
-# Polled continuously by Docker and Prometheus: noise in logs and traces.
-PROBE_PATHS = {"/health", "/metrics"}
+PROBE_PATHS = {"/health", "/metrics"}  # polled constantly: kept out of logs and traces
 
 logger = logging.getLogger(__name__)
 
@@ -41,25 +36,17 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging() -> None:
-    """Send application and uvicorn logs to stdout as JSON."""
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter())
-    root = logging.getLogger()
-    root.handlers = [handler]
-    root.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
-    # uvicorn installs its own plain-text handlers before importing the app.
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
-        uvicorn_logger = logging.getLogger(name)
-        uvicorn_logger.handlers = []
-        uvicorn_logger.propagate = True
-    # Replaced by log_requests, which also records the duration.
-    logging.getLogger("uvicorn.access").disabled = True
+    logging.getLogger().handlers = [handler]
+    logging.getLogger().setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):  # drop plain-text handlers
+        logging.getLogger(name).handlers = []
+        logging.getLogger(name).propagate = True
+    logging.getLogger("uvicorn.access").disabled = True  # replaced by log_requests
 
 
-async def log_requests(
-    request: Request, call_next: Callable[[Request], Awaitable[Response]]
-) -> Response:
-    """HTTP middleware: log one line per request, except for probes."""
+async def log_requests(request, call_next):
     if request.url.path in PROBE_PATHS:
         return await call_next(request)
     fields = {"method": request.method, "path": request.url.path}

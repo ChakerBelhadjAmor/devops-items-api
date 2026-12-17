@@ -25,8 +25,8 @@ lint: ## Lint with ruff
 fmt: ## Auto-format with ruff
 	$(BIN)/ruff format .
 
-lines: ## Check backend stays under 150 lines
-	@n=$$(wc -l < app/main.py); echo "app/main.py: $$n lines"; [ $$n -lt 150 ]
+lines: ## Check all backend code in app/ stays under 150 lines
+	@n=$$(cat app/*.py | wc -l); echo "app/*.py: $$n lines"; [ $$n -lt 150 ]
 
 build: ## Build the Docker image
 	docker build -t $(IMAGE):$(TAG) .

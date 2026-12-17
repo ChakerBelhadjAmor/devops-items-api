@@ -15,8 +15,6 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="Items API",
     version="0.1.0",
-    # Traces only: Prometheus covers metrics and stdout covers logs. Spans are
-    # exported when the OTEL_* variables are set (see docker-compose.yml).
     telemetry={
         "metrics": False,
         "logs": False,
@@ -28,12 +26,10 @@ app.middleware("http")(log_requests)
 ITEMS_CREATED = Counter("items_created_total", "Items created since start")
 ITEMS_STORED = Gauge("items_stored", "Items currently stored")
 
-# Exposes request count, latency histogram and in-flight gauge on /metrics.
 Instrumentator(
     excluded_handlers=["/metrics"], should_instrument_requests_inprogress=True
 ).instrument(
     app,
-    # The default starts at 100 ms, far above normal latency, which skews p95.
     latency_lowr_buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1),
 ).expose(app, include_in_schema=False)
 
