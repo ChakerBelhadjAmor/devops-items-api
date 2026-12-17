@@ -2,7 +2,7 @@
   "title": "Items API",
   "uid": "items-api",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": { "from": "now-15m", "to": "now" },
   "panels": [
@@ -25,6 +25,11 @@
       "id": 4, "type": "stat", "title": "Items stored",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "targets": [{ "expr": "items_stored" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Requests in flight",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [{ "expr": "sum(http_requests_inprogress)" }]
     }
   ]
 }

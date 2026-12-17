@@ -1,20 +1,37 @@
 """Items API: small FastAPI service (kept under 150 lines)."""
 import itertools
+import logging
 
 from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Items API", version="0.1.0")
+from app.logs import PROBE_PATHS, configure_logging, log_requests
+
+configure_logging()
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title="Items API",
+    version="0.1.0",
+    telemetry={
+        "metrics": False,
+        "logs": False,
+        "exclude": lambda scope: scope["path"] in PROBE_PATHS,
+    },
+)
+app.middleware("http")(log_requests)
 
 ITEMS_CREATED = Counter("items_created_total", "Items created since start")
 ITEMS_STORED = Gauge("items_stored", "Items currently stored")
 
-# Exposes request count, latency histogram and in-flight gauge on /metrics.
-Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(
-    app, include_in_schema=False
-)
+Instrumentator(
+    excluded_handlers=["/metrics"], should_instrument_requests_inprogress=True
+).instrument(
+    app,
+    latency_lowr_buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1),
+).expose(app, include_in_schema=False)
 
 
 class ItemIn(BaseModel):
@@ -46,6 +63,7 @@ def create_item(payload: ItemIn) -> Item:
     _items[item.id] = item
     ITEMS_CREATED.inc()
     ITEMS_STORED.set(len(_items))
+    logger.info("item created", extra={"item_id": item.id})
     return item
 
 
@@ -61,4 +79,5 @@ def delete_item(item_id: int) -> Response:
     if _items.pop(item_id, None) is None:
         raise HTTPException(status_code=404, detail="Item not found")
     ITEMS_STORED.set(len(_items))
+    logger.info("item deleted", extra={"item_id": item_id})
     return Response(status_code=204)
