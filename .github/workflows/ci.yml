@@ -36,3 +36,16 @@ jobs:
         with:
           name: coverage
           path: coverage.xml
+
+  bandit:
+    name: Bandit (SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Bandit
+        run: pip install bandit==1.9.4
+      - name: Scan application code
+        run: bandit -r app -ll
