@@ -1,3 +1,7 @@
+import json
+import logging
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 from opentelemetry import trace
@@ -38,3 +42,16 @@ def test_request_creates_server_span(server_spans):
 def test_probes_are_not_traced(server_spans, path):
     client.get(path)
     assert server_spans() == []
+
+
+def test_logs_carry_the_request_trace_id(server_spans, capsys, monkeypatch):
+    [handler] = [
+        h for h in logging.getLogger().handlers if isinstance(h.formatter, logs.JsonFormatter)
+    ]
+    monkeypatch.setattr(handler, "stream", sys.stdout)
+    client.post("/items", json={"name": "pen"})
+    [span] = server_spans()
+    entries = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    ours = [e for e in entries if e["logger"].startswith("app.")]
+    assert [e["message"] for e in ours] == ["item created", "request"]
+    assert {e["trace_id"] for e in ours} == {trace.format_trace_id(span.context.trace_id)}

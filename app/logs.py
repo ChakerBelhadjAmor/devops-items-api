@@ -1,4 +1,4 @@
-"""Structured logging: one JSON object per line."""
+"""Structured logging: one JSON object per line, linked to the current trace."""
 import json
 import logging
 import os
@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 from fastapi import Request, Response
+from opentelemetry import trace
 
 # Attributes every record has. Anything else was passed through `extra=`.
 # uvicorn adds `color_message`, a duplicate of the message with ANSI codes.
@@ -27,6 +28,10 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
+        span = trace.get_current_span().get_span_context()
+        if span.is_valid:
+            entry["trace_id"] = trace.format_trace_id(span.trace_id)
+            entry["span_id"] = trace.format_span_id(span.span_id)
         entry.update({k: v for k, v in vars(record).items() if k not in _STANDARD_ATTRS})
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
