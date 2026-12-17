@@ -7,12 +7,22 @@ from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
-from app.logs import configure_logging, log_requests
+from app.logs import PROBE_PATHS, configure_logging, log_requests
 
 configure_logging()
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Items API", version="0.1.0")
+app = FastAPI(
+    title="Items API",
+    version="0.1.0",
+    # Traces only: Prometheus covers metrics and stdout covers logs. Spans are
+    # exported when the OTEL_* variables are set (see docker-compose.yml).
+    telemetry={
+        "metrics": False,
+        "logs": False,
+        "exclude": lambda scope: scope["path"] in PROBE_PATHS,
+    },
+)
 app.middleware("http")(log_requests)
 
 ITEMS_CREATED = Counter("items_created_total", "Items created since start")
