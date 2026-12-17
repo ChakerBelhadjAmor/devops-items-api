@@ -79,3 +79,11 @@ jobs:
           tags: devops-api:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Scan image with Trivy (report only)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: devops-api:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
