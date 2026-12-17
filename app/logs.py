@@ -1,6 +1,8 @@
 """Structured logging: one JSON object per line."""
 import json
 import logging
+import os
+import sys
 from datetime import UTC, datetime
 
 # Attributes every record has. Anything else was passed through `extra=`.
@@ -20,3 +22,17 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
         return json.dumps(entry, default=str)
+
+
+def configure_logging() -> None:
+    """Send application and uvicorn logs to stdout as JSON."""
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JsonFormatter())
+    root = logging.getLogger()
+    root.handlers = [handler]
+    root.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
+    # uvicorn installs its own plain-text handlers before importing the app.
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logger = logging.getLogger(name)
+        logger.handlers = []
+        logger.propagate = True

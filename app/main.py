@@ -6,6 +6,10 @@ from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
+from app.logs import configure_logging
+
+configure_logging()
+
 app = FastAPI(title="Items API", version="0.1.0")
 
 ITEMS_CREATED = Counter("items_created_total", "Items created since start")
