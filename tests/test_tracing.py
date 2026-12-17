@@ -20,6 +20,8 @@ def exporter():
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     trace.set_tracer_provider(provider)
+    # OpenTelemetry ignores a second provider, so fail loudly if another test won.
+    assert trace.get_tracer_provider() is provider
     return exporter
 
 
