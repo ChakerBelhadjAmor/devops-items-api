@@ -1,5 +1,7 @@
 # DevOps Project – Items API
 
+[![CI](https://github.com/ChakerBelhadjAmor/devops-items-api/actions/workflows/ci.yml/badge.svg)](https://github.com/ChakerBelhadjAmor/devops-items-api/actions/workflows/ci.yml)
+
 Small REST API taken end-to-end through a GitHub workflow, CI/CD, Docker,
 Kubernetes, observability and security scanning.
 
