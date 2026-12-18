@@ -1,7 +1,7 @@
 services:
   api:
     build: .
-    image: YOUR_DOCKERHUB_USER/devops-api:dev
+    image: ${DOCKERHUB_USER:-local}/devops-api:dev
     environment:
       FASTAPI_OTEL_AUTO_CONFIGURE: "true"
       OTEL_SERVICE_NAME: items-api
