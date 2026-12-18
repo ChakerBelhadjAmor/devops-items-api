@@ -15,4 +15,8 @@ USER 10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Security headers flagged by the ZAP scan, plus no caching of API responses.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", \
+  "--header", "X-Content-Type-Options:nosniff", \
+  "--header", "Cross-Origin-Resource-Policy:same-origin", \
+  "--header", "Cache-Control:no-store"]

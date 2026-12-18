@@ -1,0 +1,48 @@
+name: DAST (OWASP ZAP)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP API scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start the API
+        run: |
+          docker build -t devops-api:dast .
+          docker run -d --name api -p 8000:8000 devops-api:dast
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api; exit 1
+
+      - name: Check security headers
+        run: |
+          headers=$(curl -fsS -D - -o /dev/null http://localhost:8000/health)
+          echo "$headers"
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          echo "$headers" | grep -qi '^cross-origin-resource-policy: same-origin'
+          echo "$headers" | grep -qi '^cache-control: no-store'
+
+      - name: Run ZAP API scan
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host -v "$(pwd)/zap-out:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t http://localhost:8000/openapi.json -f openapi \
+            -r zap-report.html -J zap-report.json -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report
+          path: zap-out/
