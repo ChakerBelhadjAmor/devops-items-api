@@ -110,7 +110,37 @@ curl -s -X DELETE localhost:8000/items/1 -o /dev/null -w '%{http_code}\n'
 
 Data is held in memory, so it resets whenever the container restarts.
 
+## Security scanning
+
+| Scan | Tool | Runs on | Output |
+|---|---|---|---|
+| SAST | CodeQL (`security-extended`) | PRs, push to `main`, weekly | `codeql-sarif` artifact |
+| SAST | Bandit | PRs | job log |
+| DAST | OWASP ZAP API scan of `/openapi.json` | PRs | `zap-report` artifact (HTML and JSON) |
+| Secrets | gitleaks | PRs | job log |
+| Image | Trivy (report only) | PRs | job log |
+
+CodeQL results are kept as an artifact because GitHub code scanning is not
+available on this private repository. ZAP runs report-only (`-I`): warnings do
+not fail the job.
+
+### Findings
+
+CodeQL and Bandit reported no findings. ZAP, before and after:
+
+| Finding | Risk | Before | After |
+|---|---|---|---|
+| `X-Content-Type-Options` header missing (10021) | Low | reported | fixed |
+| `Cross-Origin-Resource-Policy` header missing (90004) | Low | reported | fixed |
+| Storable and cacheable content (10049) | Info | reported | fixed with `Cache-Control: no-store` |
+| Non-storable content (10049) | Info | reported | expected, follows from `no-store` |
+| Client error response codes (100000) | Info | reported | expected: ZAP probes paths that do not exist |
+
+The headers are set by uvicorn `--header` flags in the `Dockerfile`, so they
+apply to the container image but not to `make run`. The DAST workflow checks
+that they are present.
+
 ## Roadmap
 
-CI pipeline, Kubernetes manifests, SAST/DAST and the CD
+Kubernetes manifests and the CD
 workflow follow in later phases (see the issue board).
