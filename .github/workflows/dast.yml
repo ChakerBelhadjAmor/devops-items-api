@@ -24,6 +24,14 @@ jobs:
           done
           docker logs api; exit 1
 
+      - name: Check security headers
+        run: |
+          headers=$(curl -fsS -D - -o /dev/null http://localhost:8000/health)
+          echo "$headers"
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          echo "$headers" | grep -qi '^cross-origin-resource-policy: same-origin'
+          echo "$headers" | grep -qi '^cache-control: no-store'
+
       - name: Run ZAP API scan
         run: |
           mkdir -p zap-out && chmod 777 zap-out
