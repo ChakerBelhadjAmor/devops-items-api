@@ -1,0 +1,17 @@
+# One stable address inside the cluster for all copies of the API.
+# Reach it from your machine with: kubectl -n items-api port-forward svc/items-api 8000:8000
+apiVersion: v1
+kind: Service
+metadata:
+  name: items-api
+  namespace: items-api
+  labels:
+    app.kubernetes.io/name: items-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: items-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
