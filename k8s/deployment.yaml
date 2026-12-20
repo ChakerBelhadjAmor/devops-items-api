@@ -32,6 +32,11 @@ spec:
         - name: api
           image: local/devops-api:dev
           imagePullPolicy: IfNotPresent   # use the image loaded with `kind load`
+          # Keep serving while the Service stops routing here, so rollouts drop no requests.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           ports:
             - name: http
               containerPort: 8000
