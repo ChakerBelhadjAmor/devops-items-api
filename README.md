@@ -44,8 +44,11 @@ make lines    # checks all backend code in app/ stays under 150 lines
 
 ```bash
 make build TAG=dev
-docker run --rm -p 8000:8000 YOUR_DOCKERHUB_USER/devops-api:dev
+docker run --rm -p 8000:8000 local/devops-api:dev
 ```
+
+Set `DOCKERHUB_USER` to tag the image for your Docker Hub account (default
+`local`); it applies to `make build` and Compose.
 
 The image is multi-stage, based on `python:3.12-slim`, runs as a non-root user
 (UID 10001) and defines a `HEALTHCHECK` against `/health`.

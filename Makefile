@@ -1,7 +1,8 @@
 PY ?= python3
 VENV ?= .venv
 BIN := $(VENV)/bin
-IMAGE ?= YOUR_DOCKERHUB_USER/devops-api
+DOCKERHUB_USER ?= local
+IMAGE ?= $(DOCKERHUB_USER)/devops-api
 TAG ?= dev
 
 .PHONY: help venv run test lint fmt lines build up down clean
