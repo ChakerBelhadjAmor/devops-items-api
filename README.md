@@ -12,6 +12,7 @@ Kubernetes, observability and security scanning.
 | API | Python 3.12, FastAPI, Pydantic |
 | Quality | ruff, pytest, pytest-cov |
 | Container | Docker (multi-stage, non-root), Docker Compose |
+| Orchestration | Kubernetes manifests, tested on kind |
 | Metrics | prometheus-fastapi-instrumentator, Prometheus, Grafana |
 | Logs | JSON lines on stdout, linked to traces by `trace_id` |
 | Tracing | OpenTelemetry (built into FastAPI), Jaeger |
@@ -65,6 +66,45 @@ make down
 | Prometheus | <http://localhost:9090> | scrapes `api:8000/metrics` every 15 s |
 | Grafana | <http://localhost:3000> | `admin` / `admin` (local demo only), dashboard "Items API" |
 | Jaeger | <http://localhost:16686> | service `items-api`, OTLP on 4317/4318 |
+
+## Deploy to Kubernetes (kind)
+
+Manifests are in `k8s/`: a namespace, a deployment with two replicas, and a
+ClusterIP service. Requires Docker, [kind](https://kind.sigs.k8s.io/) and kubectl.
+
+```bash
+kind create cluster --name devops
+docker build -t local/devops-api:dev .
+kind load docker-image local/devops-api:dev --name devops
+kubectl apply -k k8s/
+kubectl -n items-api rollout status deployment/items-api
+kubectl -n items-api port-forward svc/items-api 8000:8000   # then use localhost:8000
+```
+
+To clean up, run `kubectl delete -k k8s/`, or `kind delete cluster --name devops`
+to remove the whole cluster.
+
+| Manifest | What it sets |
+|---|---|
+| `namespace.yaml` | Namespace `items-api`, with Pod Security `restricted` enforced |
+| `deployment.yaml` | 2 replicas, rolling updates with no unavailable replica, startup, readiness and liveness probes on `/health`, CPU and memory requests and limits |
+| `service.yaml` | ClusterIP service on port 8000 |
+| `kustomization.yaml` | Applies the files in order with `kubectl apply -k` |
+
+Each pod runs as UID 10001 with a read-only root filesystem (only `/tmp` is
+writable), no Linux capabilities, no privilege escalation, the `RuntimeDefault`
+seccomp profile and no service account token.
+
+Notes:
+
+- Items are stored in memory, so each pod has its own list. `port-forward` keeps
+  you on one pod, but traffic through the service inside the cluster can reach
+  either pod. A shared database would be needed for a consistent view.
+- `imagePullPolicy: IfNotPresent` uses the image loaded with `kind load`. To run
+  an image from a registry instead:
+  `kubectl -n items-api set image deployment/items-api api=USER/devops-api:TAG`.
+- Prometheus, Grafana and Jaeger are not deployed to the cluster; they run with
+  Compose.
 
 ## Observability
 
@@ -145,5 +185,5 @@ that they are present.
 
 ## Roadmap
 
-Kubernetes manifests and the CD
-workflow follow in later phases (see the issue board).
+The CD workflow (push the image, deploy to kind, smoke test) follows in a later
+phase (see the issue board).

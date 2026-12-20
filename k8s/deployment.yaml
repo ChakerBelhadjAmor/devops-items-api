@@ -1,0 +1,85 @@
+# Runs the API: how many copies, which image, health checks, limits, security.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: items-api
+  namespace: items-api
+  labels:
+    app.kubernetes.io/name: items-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: items-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # keep both copies serving during an update
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: items-api
+    spec:
+      automountServiceAccountToken: false   # the API never calls Kubernetes
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001    # same user as the Dockerfile
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: local/devops-api:dev
+          imagePullPolicy: IfNotPresent   # use the image loaded with `kind load`
+          # Keep serving while the Service stops routing here, so rollouts drop no requests.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: LOG_LEVEL
+              value: INFO
+          # Startup: give the app up to 30 s to boot before the other probes start.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          # Readiness: send traffic to this copy only while /health answers.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          # Liveness: restart this copy if /health stops answering for 30 s.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:   # measured idle and under load: about 40 MiB, under 1% CPU
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp   # the only writable path, since the root filesystem is read-only
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
