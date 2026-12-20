@@ -1,0 +1,9 @@
+# Lets `kubectl apply -k k8s/` apply everything in the right order (namespace first).
+# To run another image (for example one pushed by CD) without editing the files:
+#   kubectl -n items-api set image deployment/items-api api=USER/devops-api:TAG
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
