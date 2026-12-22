@@ -91,3 +91,13 @@ jobs:
               newTag: $TAG
           YAML
           kubectl apply -k cd-overlay
+
+      - name: Wait for the rollout
+        run: kubectl -n items-api rollout status deployment/items-api --timeout=120s
+
+      - name: Show cluster state
+        if: failure()
+        run: |
+          kubectl -n items-api get all
+          kubectl -n items-api describe pods
+          kubectl -n items-api logs -l app.kubernetes.io/name=items-api --tail=50 --all-containers
