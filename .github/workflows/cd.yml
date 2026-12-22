@@ -70,6 +70,13 @@ jobs:
         with:
           cluster_name: devops
 
+      # Needed to pull from a private Docker Hub repository.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       # Pull the image just pushed, so the cluster runs exactly what is on Docker Hub.
       - name: Load the pushed image into kind
         run: |
