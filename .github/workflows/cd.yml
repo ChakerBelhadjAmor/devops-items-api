@@ -107,6 +107,15 @@ jobs:
       - name: Smoke test
         run: scripts/smoke.sh http://localhost:8000
 
+      # Same scan as the DAST workflow, but against the deployed pods.
+      - name: Run ZAP API scan
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host -v "$(pwd)/zap-out:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t http://localhost:8000/openapi.json -f openapi \
+            -r zap-report.html -J zap-report.json -I
+
       - name: Show cluster state
         if: failure()
         run: |
