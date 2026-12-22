@@ -47,4 +47,11 @@ expect 204 "DELETE /items/$id"
 call GET "/items/$id"
 expect 404 "GET /items/$id after delete"
 
+call GET /metrics
+expect 200 "GET /metrics"
+for metric in items_created_total items_stored http_requests_total; do
+  [[ $body == *"$metric"* ]] || fail "GET /metrics: $metric missing"
+done
+echo "ok   /metrics exposes the API metrics"
+
 echo "smoke test passed against $BASE_URL"
