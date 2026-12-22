@@ -95,6 +95,18 @@ jobs:
       - name: Wait for the rollout
         run: kubectl -n items-api rollout status deployment/items-api --timeout=120s
 
+      - name: Forward the service to localhost:8000
+        run: |
+          kubectl -n items-api port-forward svc/items-api 8000:8000 > port-forward.log 2>&1 &
+          for i in $(seq 1 15); do
+            curl -fs http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          cat port-forward.log; exit 1
+
+      - name: Smoke test
+        run: scripts/smoke.sh http://localhost:8000
+
       - name: Show cluster state
         if: failure()
         run: |
