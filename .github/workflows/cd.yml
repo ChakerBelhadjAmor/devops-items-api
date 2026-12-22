@@ -55,3 +55,39 @@ jobs:
             ${{ env.IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to kind
+    needs: push
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1.15.2
+        with:
+          cluster_name: devops
+
+      # Pull the image just pushed, so the cluster runs exactly what is on Docker Hub.
+      - name: Load the pushed image into kind
+        run: |
+          docker pull "$IMAGE:$TAG"
+          kind load docker-image "$IMAGE:$TAG" --name devops
+
+      # Overlay on k8s/ that swaps the local image for the pushed one.
+      - name: Apply manifests
+        run: |
+          mkdir -p cd-overlay
+          cat > cd-overlay/kustomization.yaml <<YAML
+          apiVersion: kustomize.config.k8s.io/v1beta1
+          kind: Kustomization
+          resources:
+            - ../k8s
+          images:
+            - name: local/devops-api
+              newName: $IMAGE
+              newTag: $TAG
+          YAML
+          kubectl apply -k cd-overlay
