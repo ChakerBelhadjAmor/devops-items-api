@@ -137,3 +137,13 @@ jobs:
           kubectl -n items-api get all
           kubectl -n items-api describe pods
           kubectl -n items-api logs -l app.kubernetes.io/name=items-api --tail=50 --all-containers
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "### Deployment"
+            echo "- Image: \`$IMAGE:$TAG\`"
+            echo "- Result: ${{ job.status }}"
+            echo "- ZAP report: \`zap-report-cd\` artifact"
+          } >> "$GITHUB_STEP_SUMMARY"
