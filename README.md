@@ -183,7 +183,30 @@ The headers are set by uvicorn `--header` flags in the `Dockerfile`, so they
 apply to the container image but not to `make run`. The DAST workflow checks
 that they are present.
 
-## Roadmap
+## Continuous deployment
 
-The CD workflow (push the image, deploy to kind, smoke test) follows in a later
-phase (see the issue board).
+`.github/workflows/cd.yml` runs on every push to `main`, or manually from the
+Actions tab:
+
+1. Builds the image and pushes it to Docker Hub as `devops-api:sha-<commit>` and
+   `devops-api:latest`.
+2. Creates a temporary kind cluster in the runner, deploys the pushed image with
+   the manifests in `k8s/` and waits for the rollout.
+3. Runs `scripts/smoke.sh` against the deployed API.
+4. Runs a ZAP API scan (report only) and keeps the `zap-report-cd` artifact.
+
+The cluster is removed with the runner, so nothing stays deployed afterwards.
+
+It needs two repository settings (Settings > Secrets and variables > Actions):
+
+| Setting | Type | Value |
+|---|---|---|
+| `DOCKERHUB_USER` | Variable | Docker Hub username |
+| `DOCKERHUB_TOKEN` | Secret | Docker Hub access token with read and write access |
+
+To run the same smoke test against a local API:
+
+```bash
+make smoke                              # http://localhost:8000
+make smoke URL=http://localhost:8080
+```

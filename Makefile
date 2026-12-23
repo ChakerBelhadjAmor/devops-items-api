@@ -5,7 +5,7 @@ DOCKERHUB_USER ?= local
 IMAGE ?= $(DOCKERHUB_USER)/devops-api
 TAG ?= dev
 
-.PHONY: help venv run test lint fmt lines build up down clean
+.PHONY: help venv run test lint fmt lines build up down smoke clean
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ up: ## Start app + monitoring with docker compose
 
 down: ## Stop docker compose stack
 	docker compose down
+
+smoke: ## Smoke test a running API (URL=http://localhost:8000)
+	bash scripts/smoke.sh $(URL)
 
 clean: ## Remove caches
 	rm -rf .pytest_cache .ruff_cache .coverage htmlcov
