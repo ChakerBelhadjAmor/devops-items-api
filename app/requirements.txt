@@ -2,5 +2,5 @@ fastapi==0.168.1
 uvicorn[standard]==0.57.0
 opentelemetry-exporter-otlp-proto-http==1.46.2
 opentelemetry-sdk==1.46.2
-prometheus-client==0.26.0
+prometheus-client==0.27.0
 prometheus-fastapi-instrumentator==8.1.1
